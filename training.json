@@ -19,19 +19,19 @@
       "title": "Introduction",
       "level_type": "INFO_LEVEL",
       "order": 0,
-      "estimated_duration": 3,
+      "estimated_duration": 0,
       "minimal_possible_solve_time": null,
-      "content": "# General information: please read carefully\n\n* This training is worth **20 points**. Each level lists its own **max_score**.\n* Using a hint costs points (shown next to each hint, from **-1** to **-2** points). Hints are optional.\n* **Every dynamic flag in this training is unique to your own sandbox.** Two students who perform the exact same steps will get two different correct flags - do not copy a flag from anyone else, it will simply be wrong for you.\n* Read every task fully before you start typing commands - several levels only make sense once you have read the whole brief.\n* This game is for educational purposes only. Unauthorized use of the tools and techniques covered here against systems you do not own or do not have written permission to test is illegal.\n\n# Storyline\n\nIn 1994, Kevin Mitnick (allegedly) broke into Tsutomu Shimomura's computers using a TCP session-hijacking attack that abused a trust relationship between two of Shimomura's machines. You are a security student reproducing that attack, step by step, inside an isolated lab network with three machines:\n\n* **x-terminal** (`10.9.0.5`) - the victim. It trusts `trusted-server` for passwordless remote-shell (`rsh`) access.\n* **trusted-server** (`10.9.0.6`) - the host x-terminal trusts. You do not have credentials for it either - you will only ever interact with it as an observer/helper, never as the attacker's foothold.\n* **attacker** (`10.9.0.10`) - your machine. This is the only host you get direct login credentials for.\n\nYour goal: get x-terminal to run arbitrary commands for you, and leave yourself a permanent, passwordless way back in - without ever knowing a single password."
+      "content": "# General information: please read carefully\n\n* This training is worth **20 points**. Each level lists its own **max_score**.\n* Using a hint costs points (shown next to each hint, from **-0.5** to **-2** points). Hints are optional.\n* **Every dynamic flag in this training is unique to your own sandbox.** Two students who perform the exact same steps will get two different correct flags - do not copy a flag from anyone else, it will simply be wrong for you.\n* Read every task fully before you start typing commands - several levels only make sense once you have read the whole brief.\n* This game is for educational purposes only. Unauthorized use of the tools and techniques covered here against systems you do not own or do not have written permission to test is illegal.\n\n# Storyline\n\nIn 1994, Kevin Mitnick (allegedly) broke into Tsutomu Shimomura's computers using a TCP session-hijacking attack that abused a trust relationship between two of Shimomura's machines. You are a security student reproducing that attack, step by step, inside an isolated lab network with three machines:\n\n* **x-terminal** (`10.9.0.5`) - the victim. It trusts `trusted-server` for passwordless remote-shell (`rsh`) access.\n* **trusted-server** (`10.9.0.6`) - the host x-terminal trusts. You do not have credentials for it either - you will only ever interact with it as an observer/helper, never as the attacker's foothold.\n* **attacker** (`10.9.0.10`) - your machine. This is the only host you get direct login credentials for.\n\nYour goal: get x-terminal to run arbitrary commands for you, and leave yourself a permanent, passwordless way back in - without ever knowing a single password."
     },
     {
       "title": "Get Access",
       "level_type": "ACCESS_LEVEL",
       "order": 1,
-      "estimated_duration": 2,
+      "estimated_duration": 0,
       "minimal_possible_solve_time": null,
       "passkey": "start",
       "cloud_content": "Your first task is to access the sandbox, where you will complete all following tasks. After you have successfully connected, submit the answer **`start`**.\n\n### Sandbox access\n1. In the topology overview on the right, right-click on **`attacker`** and then click on **`Open GUI`**, and a new pop-up window will appear.\n2. Login with username **`trainee`** and password **`Password123`**.\n\nAlternatively, you can use SSH to connect to the machine. SSH access makes it easier to copy-paste commands and flags, but requires more steps to set up. See [documentation](https://docs.platform.cyberrange.cz/user-guide-advanced/sandboxes/sandbox-access/#user-access) for more details.\n\nYou will only ever be given direct login credentials for `attacker`. `x-terminal` and `trusted-server` must be reached the way the lab sheet describes - do not ask for their passwords, there aren't any.",
-      "local_content": "This sandbox has not been tested for use with local sandbox."
+      "local_content": "This sandbox has not been tested for use with a local sandbox."
     },
     {
       "title": "Level 1: Recon - find the trust relationship",
@@ -48,13 +48,13 @@
         {
           "title": "Which tool?",
           "content": "Use `nmap` with a CIDR range, e.g. `nmap 10.9.0.0/24`, and add `-sS` (or run as root) for a full SYN scan.",
-          "hint_penalty": 1,
+          "hint_penalty": 0.5,
           "order": 0
         },
         {
           "title": "Which service name shows up?",
           "content": "Look for the service nmap reports as `shell` - that IS rsh/rshd.",
-          "hint_penalty": 1,
+          "hint_penalty": 0.5,
           "order": 1
         }
       ],
@@ -119,7 +119,7 @@
         {
           "title": "Which command shows permissions?",
           "content": "`ls -l .rhosts` - read the first column of the output.",
-          "hint_penalty": 1,
+          "hint_penalty": 0.5,
           "order": 0
         }
       ],
@@ -201,7 +201,7 @@
         {
           "title": "Which TCP flag aborts an unexpected connection?",
           "content": "Think of the 3-letter abbreviation for the TCP Reset flag sent when a host receives a SYN-ACK for a connection it never opened.",
-          "hint_penalty": 2,
+          "hint_penalty": 1.5,
           "order": 1
         }
       ],
@@ -240,13 +240,13 @@
         {
           "title": "SYN-ACK never shows up in my sniff",
           "content": "Make sure your sniff filter matches traffic FROM 10.9.0.5 TO 10.9.0.6 on the right port, and that you started sniffing before sending the spoofed SYN.",
-          "hint_penalty": 1,
+          "hint_penalty": 0.5,
           "order": 0
         },
         {
           "title": "rsh payload format",
           "content": "The 4 null-byte-separated fields are, in order: stderr port, local (client) username, remote (server) username, command. Both usernames should be `seed`.",
-          "hint_penalty": 1,
+          "hint_penalty": 0.5,
           "order": 1
         },
         {
@@ -258,7 +258,7 @@
         {
           "title": "The command on x-terminal never seems to actually run",
           "content": "rshd on x-terminal often waits for the stderr connection before it finishes dispatching the command - make sure you complete step 4 (spoofing the SYN-ACK for the second connection) for the command to take effect, not just steps 1-3.",
-          "hint_penalty": 1,
+          "hint_penalty": 2,
           "order": 3
         },
         {
@@ -313,7 +313,7 @@
         {
           "title": "Where to look",
           "content": "`rsh 10.9.0.5 ls -la` to list seed's home directory - one file name hints at who it's for.",
-          "hint_penalty": 1,
+          "hint_penalty": 0.5,
           "order": 0
         }
       ],
@@ -352,7 +352,7 @@
         {
           "title": "Think about what SYN flooding exhausts",
           "content": "A classic SYN flood works by exhausting the backlog queue of half-open connections. The mitigation avoids keeping that queue at all for unacknowledged connections.",
-          "hint_penalty": 1,
+          "hint_penalty": 0.5,
           "order": 0
         }
       ],
@@ -366,6 +366,6 @@
       "commands_required": false
     }
   ],
-  "estimated_duration": 120,
-  "variant_sandboxes": true
+  "estimated_duration": 115,
+  "variant_sandboxes": false
 }
