@@ -1,52 +1,19 @@
-# APG (automatic variable generation) definitions.
-#
-# Each variable below gets a fresh random value for every sandbox that is
-# allocated from this training's pool, so every student ends up with a
-# DIFFERENT correct flag for the levels that reference them, even though
-# all students see the exact same task text and the exact same topology.
-# This is what stops students from simply copy-pasting each other's flags.
-#
-# How these are used in this package:
-#   - They are consumed in provisioning (provisioning/playbook.yml and the
-#     role templates) to plant per-sandbox secrets/ports on the hosts.
-#   - They are referenced from training.json levels via
-#     "answer_variable_name": "<name>" together with "variant_answers": true,
-#     so the platform checks the student's submission against THIS sandbox's
-#     generated value rather than a fixed string.
-#
-# NOTE for the instructor: verify against your platform's current
-# "APG Variables" documentation (docs.crp.kypo.muni.cz -> User guide ->
-# Advanced -> Sandboxes -> APG Variables) that the Ansible-side variable name
-# matches exactly what is shown below, since this detail is version
-# dependent. If your platform exposes them under a different Ansible
-# namespace, update the Jinja references in provisioning/ accordingly.
+# APG (automatic variable generation) definitions for CyberRangeCZ.
+# Each sandbox in the 30-student pool receives unique generated values.
 
 trust_secret:
-  type: text
+  type: password
   length: 10
-  # Planted as the content of ~seed/.company_secret on x-terminal.
-  # Retrieved once the trust relationship (.rhosts) is legitimately working.
 
 hijack_proof:
-  type: text
+  type: password
   length: 12
-  # NEVER shown to the student in the task text. The student must get
-  # x-terminal to write this value to a file for them, by hijacking an
-  # rsh session and later reading it back through the backdoor they planted.
 
 stealth_port:
   type: port
   min: 20000
   max: 29000
-  prohibited: [22, 514]
-  # The TCP port the student is told (in the task text) to use for the
-  # second (stderr) rsh connection when crafting the spoofed packets.
-  # Differs per sandbox so a shared/copy-pasted scapy script from another
-  # student will not line up with this sandbox's listener.
 
 loot_credentials:
   type: password
   length: 10
-  # Planted (as the "backup-admin" account's password) inside a manager's
-  # notes file on x-terminal, discovered only after full backdoor access
-  # is established in the last task.
