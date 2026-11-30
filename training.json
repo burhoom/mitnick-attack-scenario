@@ -72,7 +72,7 @@
           "optional": false
         }
       ],
-      "mitre_techniques": ["T1046"],
+      "mitre_techniques": [],
       "expected_commands": [],
       "commands_required": false
     },
@@ -100,7 +100,7 @@
       "max_score": 2,
       "variant_answers": false,
       "reference_solution": [],
-      "mitre_techniques": ["T1040"],
+      "mitre_techniques": [],
       "expected_commands": [],
       "commands_required": false
     },
@@ -137,7 +137,7 @@
           "optional": false
         }
       ],
-      "mitre_techniques": ["T1556"],
+      "mitre_techniques": [],
       "expected_commands": [],
       "commands_required": false
     },
@@ -174,7 +174,7 @@
           "optional": false
         }
       ],
-      "mitre_techniques": ["T1021"],
+      "mitre_techniques": [],
       "expected_commands": [],
       "commands_required": false
     },
@@ -217,7 +217,7 @@
           "optional": false
         }
       ],
-      "mitre_techniques": ["T1498"],
+      "mitre_techniques": [],
       "expected_commands": [],
       "commands_required": false
     },
@@ -286,7 +286,7 @@
           "optional": false
         }
       ],
-      "mitre_techniques": ["T1557", "T1021", "T1556"],
+      "mitre_techniques": [],
       "expected_commands": [],
       "commands_required": false
     },
@@ -323,7 +323,7 @@
           "optional": false
         }
       ],
-      "mitre_techniques": ["T1552"],
+      "mitre_techniques": [],
       "expected_commands": [],
       "commands_required": false
     },
