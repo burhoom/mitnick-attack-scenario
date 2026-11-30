@@ -5,17 +5,45 @@
     path: /etc/hosts
     line: "{{ item.value }} {{ item.key }}"
 
+- name: Install debconf-utils (needed to preseed wireshark below)
+  apt:
+    name: debconf-utils
+    update_cache: yes
+
+# wireshark-common's postinst only creates the 'wireshark' group and sets
+# dumpcap's setuid/capabilities if this question is answered BEFORE the
+# package is installed. Without this, "group wireshark does not exist"
+# is exactly what you get on a later task that references that group.
+- name: Preseed wireshark-common to allow non-root packet capture
+  ansible.builtin.debconf:
+    name: wireshark-common
+    question: wireshark-common/install-setuid
+    value: 'true'
+    vtype: boolean
+
 - name: Install attacker tool chain
   apt:
     name:
       - nmap
       - tcpdump
       - wireshark
+      - wireshark-common
       - tshark
       - python3-pip
       - python3-scapy
       - rsh-redone-client
     update_cache: yes
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+
+- name: Make sure the 'wireshark' group exists even if the package didn't create it
+  group:
+    name: wireshark
+    state: present
+
+- name: Re-run wireshark-common's postinst now that the debconf answer is set
+  ansible.builtin.command: dpkg-reconfigure -f noninteractive wireshark-common
+  changed_when: false
 
 - name: Allow trainee to capture packets without sudo (dumpcap group)
   user:
