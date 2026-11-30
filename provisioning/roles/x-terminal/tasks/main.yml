@@ -10,12 +10,32 @@
     name:
       - rsh-redone-server
       - rsh-redone-client
+      - openbsd-inetd
       - tcpdump
     update_cache: yes
 
-- name: Make sure rshd is enabled on boot and running on port 514
+# rsh-redone-server is NOT a standalone daemon/systemd service - it is
+# launched on demand by inetd. The package ships its /etc/inetd.conf
+# entry commented out by default, so there is nothing called
+# "rsh-redone-server" for `service:`/systemd to find or enable; that is
+# exactly the error this replaces. Enable the entry explicitly instead.
+- name: Make sure the inetd 'shell' (rsh/rshd) entry is enabled
+  ansible.builtin.command: update-inetd --enable shell
+  register: _enable_shell
+  changed_when: "'already enabled' not in _enable_shell.stdout"
+  failed_when: false
+
+- name: Make sure the shell entry really is uncommented in inetd.conf
+  ansible.builtin.lineinfile:
+    path: /etc/inetd.conf
+    regexp: '^#\s*(shell\s+stream\s+tcp\s+nowait.*in\.rshd.*)$'
+    line: '\1'
+    backrefs: yes
+  notify: Restart inetd
+
+- name: Make sure inetd itself is enabled and running
   service:
-    name: rsh-redone-server
+    name: openbsd-inetd
     enabled: yes
     state: started
 
@@ -52,7 +72,7 @@
     path: /home/seed/.rhosts
     state: absent
 
-- name: Allow rsh-redone-server through ufw if ufw is active
+- name: Allow the rsh/shell port through ufw if ufw is active
   community.general.ufw:
     rule: allow
     port: '514'

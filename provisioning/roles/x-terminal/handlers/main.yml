@@ -1,5 +1,5 @@
 ---
-- name: Reload rsh-redone-server
+- name: Restart inetd
   ansible.builtin.systemd:
-    name: rsh-redone-server
-    state: reloaded
+    name: openbsd-inetd
+    state: restarted
