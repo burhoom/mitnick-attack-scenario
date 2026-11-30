@@ -1,0 +1,60 @@
+---
+- name: Adding aliases
+  loop: "{{ aliases | dict2items }}"
+  lineinfile:
+    path: /etc/hosts
+    line: "{{ item.value }} {{ item.key }}"
+
+- name: Install rsh-redone server and supporting tools
+  apt:
+    name:
+      - rsh-redone-server
+      - rsh-redone-client
+      - tcpdump
+    update_cache: yes
+
+- name: Make sure rshd is enabled on boot and running on port 514
+  service:
+    name: rsh-redone-server
+    enabled: yes
+    state: started
+
+- name: Create the 'seed' user (this is the account the whole attack targets)
+  user:
+    name: seed
+    shell: /bin/bash
+    create_home: yes
+    password: "!"      # locked: nobody can log in with a password, on
+                        # purpose - access is only ever via the rsh trust
+                        # relationship the student sets up, or the backdoor
+                        # the student plants during the attack.
+
+- name: Plant the pre-trust secret (readable once the trust relationship works)
+  copy:
+    dest: /home/seed/.company_secret
+    owner: seed
+    group: seed
+    mode: '0600'
+    content: "{{ trust_secret }}\n"
+
+- name: Plant the loot file (readable once the backdoor is in place)
+  copy:
+    dest: /home/seed/manager_notes.txt
+    owner: seed
+    group: seed
+    mode: '0600'
+    content: |
+      Reminder to self: rotate this before the audit.
+      backup-admin account password: {{ loot_credentials }}
+
+- name: Make sure .rhosts does not exist yet (student must create it)
+  file:
+    path: /home/seed/.rhosts
+    state: absent
+
+- name: Allow rsh-redone-server through ufw if ufw is active
+  community.general.ufw:
+    rule: allow
+    port: '514'
+    proto: tcp
+  ignore_errors: yes

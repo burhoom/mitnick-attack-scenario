@@ -1,0 +1,75 @@
+---
+- name: Adding aliases
+  loop: "{{ aliases | dict2items }}"
+  lineinfile:
+    path: /etc/hosts
+    line: "{{ item.value }} {{ item.key }}"
+
+- name: Install attacker tool chain
+  apt:
+    name:
+      - nmap
+      - tcpdump
+      - wireshark
+      - tshark
+      - python3-pip
+      - python3-scapy
+      - rsh-redone-client
+    update_cache: yes
+
+- name: Allow trainee to capture packets without sudo (dumpcap group)
+  user:
+    name: trainee
+    groups: wireshark
+    append: yes
+
+- name: Give tshark/dumpcap raw-socket capability without sudo
+  community.general.capabilities:
+    path: /usr/bin/dumpcap
+    capability: cap_net_raw,cap_net_admin+eip
+    state: present
+
+- name: Create working directory for the exercise
+  file:
+    path: /home/trainee/mitnick
+    state: directory
+    owner: trainee
+    group: trainee
+    mode: '0755'
+
+- name: Deploy the scapy skeleton script the trainee has to complete
+  template:
+    src: hijack_skeleton.py.j2
+    dest: /home/trainee/mitnick/hijack_skeleton.py
+    owner: trainee
+    group: trainee
+    mode: '0644'
+
+- name: Deliver this sandbox's unique stderr-connection port to the trainee
+  copy:
+    dest: /home/trainee/mitnick/your_port.txt
+    owner: trainee
+    group: trainee
+    mode: '0644'
+    content: |
+      {{ stealth_port }}
+
+- name: Deploy a short README for the attacker machine
+  copy:
+    dest: /home/trainee/mitnick/README.txt
+    owner: trainee
+    group: trainee
+    mode: '0644'
+    content: |
+      Mitnick Attack - working directory
+      -----------------------------------
+      hijack_skeleton.py : fill in the TODOs to spoof the first rsh
+                            connection and to backdoor x-terminal.
+      Your assigned stealth port for the second (stderr) connection
+      is in your_port.txt in this directory - use exactly that port,
+      it is unique to your sandbox.
+
+      Useful commands:
+        sudo nmap -sS 10.9.0.0/24
+        sudo tcpdump -i any -n tcp
+        sudo python3 hijack_skeleton.py

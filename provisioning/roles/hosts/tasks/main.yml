@@ -1,7 +1,7 @@
 ---
 # Basic configuration of all host devices
 
-- name: Install net-tools
+- name: Install net-tools (ifconfig, arp, route)
   apt:
     name: net-tools
     update_cache: yes
@@ -9,3 +9,29 @@
 - name: Install unzip
   apt:
     name: unzip
+
+- name: Install tcpdump (used to verify traffic on all hosts)
+  apt:
+    name: tcpdump
+
+- name: Disable reverse-path filtering (needed on a LAN that carries spoofed source IPs)
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "0"
+    sysctl_set: yes
+    state: present
+    reload: yes
+  loop:
+    - net.ipv4.conf.all.rp_filter
+    - net.ipv4.conf.default.rp_filter
+
+- name: Disable ICMP redirects acceptance (keeps routing table predictable during the attack)
+  ansible.posix.sysctl:
+    name: "{{ item }}"
+    value: "0"
+    sysctl_set: yes
+    state: present
+    reload: yes
+  loop:
+    - net.ipv4.conf.all.accept_redirects
+    - net.ipv4.conf.all.send_redirects

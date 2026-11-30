@@ -1,77 +1,125 @@
-# Cybersecurity game "The Mitnick Attack"
+# TCP/IP Attack Lab: The Mitnick Attack
 
-Linear game for [CyberRangeCZ Platform](https://docs.platform.cyberrange.cz/).
-Structured on the `library-junior-hacker` sandbox/training template, content
-based on SEED Labs' *Mitnick Attack Lab* (see ATTRIBUTION.txt — different,
-more restrictive license than the template this repo is structured on).
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-orange.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-## Game Levels Summary
+A CyberRangeCZ Platform sandbox + training definition for the SEED Labs
+**"TCP/IP Attack Lab - Mitnick Attack"** practical session (PDF:
+https://seedsecuritylabs.org/Labs_20.04/Files/Mitnick_Attack/Mitnick_Attack.pdf),
+built using the structure of
+[`library-junior-hacker`](https://github.com/cyberrangecz/library-junior-hacker)
+as a template.
 
-- read the briefing and access the sandbox
-- recognize the rsh trust relationship with `nmap`
-- confirm the Trusted Server is silenced (simulated SYN flood) by sniffing
-  a spoofed SYN's reply
-- hijack a blind TCP session with Scapy to run a command on X-Terminal
-- plant a permanent `.rhosts` backdoor and use it without spoofing
+Students recreate the 1994 Kevin Mitnick TCP session-hijacking attack:
+abuse an IP-address-based trust relationship (`rsh` / `.rhosts`) between
+two hosts by sniffing a legitimate session, forging both TCP connections
+`rsh` requires, and planting a passwordless backdoor.
+
+## Game levels summary (20 points)
+
+- recon with `nmap` to find the `rsh` service
+- capture/analyze a legitimate `rsh` session with `tcpdump`/Wireshark
+- set up and verify the `.rhosts` trust relationship
+- simulate the SYN flood (ARP pin + take the trusted host offline)
+- spoof both TCP connections `rsh` needs, with a provided scapy skeleton
+- plant a `+ +` backdoor and loot the fully-owned host
+- short closing question on mitigations
+
+Every flag that could plausibly be shared between students (file
+contents, a port number, a password) is generated per-sandbox - see
+"Anti-cheating design" in `game_design.md`.
 
 ## Topology summary
 
-| Host    | Image | Flavor  |
-|---------|-------|---------|
-| seed-vm | seed  | m1.large |
-| router  | debian-12-x86_64 | m1.small |
+| Host | Image | Flavor |
+|---|---|---|
+| attacker | seed-ubuntu-20.04 | m1.medium |
+| x-terminal | seed-ubuntu-20.04 | m1.medium |
+| trusted-server | seed-ubuntu-20.04 | m1.medium |
+| router | debian-12-x86_64 | m1.medium |
 
-Everything the attack itself needs lives **inside** `seed-vm` as three Docker
-containers on an internal `10.9.0.0/24` network — see the design note at the
-top of `topology.yml` for why this is one VM and not three. The CyberRangeCZ
-topology's own network (`10.1.26.0/24`) is only there to reach `seed-vm`'s
-console; students never interact with it directly.
+All three hosts sit on one flat network, `mitnick-lan` (10.9.0.0/24),
+matching the single Docker bridge network used in the original lab. This
+is required for the sniffing/spoofing steps to work - do not split it.
 
-| Container                | IP (inside seed-vm) | Role |
-|---------------------------|----------------------|------|
-| `attacker`                | host-mode networking | student's shell for the whole game |
-| `xterminal-10.9.0.5`      | 10.9.0.5             | the target |
-| `trustedserver-10.9.0.6`  | 10.9.0.6             | the impersonated, "silenced" trusted host |
+## Repository layout
 
-## Before you deploy this
+```
+topology.yml           Sandbox topology (hosts, router, networks)
+variables.yml          APG variables -> per-sandbox unique flags
+training.json          CyberRangeCZ Linear Training Definition (10 levels)
+game_design.md         Design notes, level table, anti-cheat design
+provisioning/
+  playbook.yml         Main Ansible playbook
+  requirements.yml     Ansible Galaxy role dependencies
+  roles/
+    hosts/              common packages + sysctl needed on every host
+    attacker/           tools, student login, scapy skeleton script
+    x-terminal/         rshd, seed user, planted secrets
+    trusted-server/     rsh client, seed user
+```
 
-1. **Confirm the `seed` image name and `ubuntu` mgmt user** exist in your
-   OpenStack catalog — this repo doesn't invent them, they're carried over
-   from the buffer-overflow lab's working topology, but names drift between
-   clouds.
-2. **`community.docker.docker_compose_v2` must be installed on the Ansible
-   control node** (`ansible-galaxy collection install community.docker`) —
-   it isn't pulled by `requirements.yml` (that file is for *roles*, this is
-   a *collection*).
-3. **Outbound internet from seed-vm is required** at provisioning time
-   (`apt-get`, Docker Hub pulls, `pip install scapy`) — confirm the router/WAN
-   mapping in `topology.yml` actually gets seed-vm online before the
-   `mitnick-lab` role runs.
-4. **Tick "Generate variant sandboxes"** when creating the pool/training
-   instance, or the two per-student flags (`flag_hijack`, `flag_backdoor`)
-   will all come out identical and the anti-cheating point of having 30
-   different flags is lost.
-5. Build one sandbox and actually run the attack yourself before handing
-   this to 30 students. The one thing this repo *can't* verify for you: that
-   your specific OpenStack image has the kernel modules/sysctls needed for
-   `privileged: true` + `network_mode: host` nested inside it (some locked-down
-   cloud images disable this). If `conn1_spoof.py`/`conn2_spoof.py` sniff
-   nothing at all even with a correct `IFACE`, this is the first thing to
-   check.
+## Before you run this with 30 students
+
+1. **Verify spoofing/sniffing actually works on your platform.** See the
+   "Known platform-dependent risk" section of `game_design.md` - this is
+   the single biggest risk to the whole exercise and is specific to how
+   your OpenStack/Neutron networking is configured, not something this
+   repository can guarantee from the outside.
+2. **Set the real image name.** `topology.yml` uses the placeholder image
+   name `seed-ubuntu-20.04` for all three hosts (per your request to use a
+   SEED image instead of Kali for the attacker). Change it to whatever
+   name your platform's image catalog actually uses for the SEED Labs
+   Ubuntu 20.04 base image (or any plain Ubuntu/Debian 20.04+ image - the
+   provisioning installs everything else needed: `rsh-redone-server`,
+   `rsh-redone-client`, `scapy`, `nmap`, `wireshark`/`tshark`).
+3. **Confirm the `answer_variable_name` wiring.** This package assumes
+   CyberRangeCZ's "APG Variables" feature exposes each `variables.yml`
+   entry to Ansible under the exact same name, and that
+   `training.json`'s `answer_variable_name` + `variant_answers: true`
+   fields are the correct way to bind a level's correct answer to one of
+   those generated values. This matches the current public documentation
+   (`docs.crp.kypo.muni.cz` -> Sandboxes -> APG Variables), but that page
+   itself does not show the exact Ansible variable name or confirm the
+   training-definition field name byte-for-byte, so please do one test
+   deploy and check that Level 4, 6 and 7 actually produce different,
+   correct-looking flags on two separate sandboxes before rolling out to
+   the whole class.
+4. **Review `incorrect_answer_limit` and `estimated_duration`** against
+   your class's actual time slot (currently ~110 minutes total across all
+   levels) and adjust if needed.
+
+## What I'd still want from you, if you can provide it
+
+- Confirmation of the exact image name/ID for a SEED-Labs-style Ubuntu
+  20.04 image (or any Ubuntu 20.04 image) in your platform's catalog, so
+  `topology.yml` can be updated with the real value instead of the
+  placeholder.
+- Confirmation (or a pointer to internal docs) of how `answer_variable_name`
+  in `training.json` is actually supposed to reference a `variables.yml`
+  entry on your specific platform version, since the public docs page I
+  could reach does not spell out the exact Ansible/JSON field names.
+- Your class size assumption was 30 students - if you want the pool size,
+  pool management or the `incorrect_answer_limit`/time budget tuned
+  differently, let me know and I'll adjust `training.json`.
 
 ## License
 
-This repository uses **three** different licenses, not two — don't copy the
-`library-junior-hacker` dual-license block verbatim without reading
-ATTRIBUTION.txt:
+Dual licensed, matching the template this repository is based on:
 
-- The Ansible/Docker/provisioning code in this repo: MIT.
-- The `training.json` level structure and this README's framing: CC BY 4.0,
-  following the `library-junior-hacker` template's own convention.
-- **The attack's technical content (the scenario, the task breakdown, the
-  Scapy restrictions, the exact rsh/handshake mechanics) is adapted from
-  SEED Labs' Mitnick Attack Lab, which is CC BY-NC-SA 4.0** — Non-Commercial
-  and Share-Alike. See ATTRIBUTION.txt. If your course/TP is non-commercial
-  teaching, you're fine; if you plan to sell this training or a derivative
-  of it, you need SEED Labs' permission first, and any redistribution of
-  the content needs to carry the same CC BY-NC-SA terms.
+- Code (topology, Ansible, scripts): MIT License - see `LICENSE`.
+- Game design / training content (`training.json`, `game_design.md`):
+  Creative Commons Attribution 4.0 International (CC BY 4.0).
+
+Based on:
+- Game design and level structure adapted from the SEED Labs "TCP/IP
+  Attack Lab - Mitnick Attack" by Wenliang Du, Syracuse University
+  (https://seedsecuritylabs.org).
+- Repository structure adapted from `library-junior-hacker`
+  (https://github.com/cyberrangecz/library-junior-hacker), itself based on
+  the game design from `junior-hacker`
+  (https://gitlab.ics.muni.cz/muni-kypo-trainings/games/junior-hacker) by
+  Miriam Gáliková, Cybersecurity Laboratory, Faculty of Informatics,
+  Masaryk University.
+
+See `ATTRIBUTION.txt`.

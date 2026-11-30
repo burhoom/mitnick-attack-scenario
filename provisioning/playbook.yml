@@ -6,16 +6,28 @@
   roles:
     - hosts
 
-- name: Configure seed-vm
-  hosts: seed-vm
+- name: Configure attacker
+  hosts: attacker
   become: true
   roles:
     - role: user-access
-      user_access_username: seed
-      user_access_password: dees
+      user_access_username: trainee
+      user_access_password: Password123
       user_access_sudo: True
-    - role: mitnick-lab
+    - role: attacker
     - role: chrony
+
+- name: Configure x-terminal (the hijack victim)
+  hosts: x-terminal
+  become: true
+  roles:
+    - role: x-terminal
+
+- name: Configure trusted-server (the impersonated host)
+  hosts: trusted-server
+  become: true
+  roles:
+    - role: trusted-server
 
 - name: setup hosts logging roles
   hosts:
@@ -23,12 +35,12 @@
     - hosts
   become: yes
   vars:
-    sandbox_name: mitnick-attack-local
+    sandbox_name: mitnick-attack-training
     central_syslog_ip: 78.128.251.179
   roles:
     - role: sandbox-logging
       slf_destination_port: '{% if hostvars["man"] is defined -%} 514 {%- else -%} 515 {%- endif %}'
       slf_destination: '{% if hostvars["man"] is defined -%} {{ hostvars["man"].ansible_host }} {%- else -%} {{ central_syslog_ip }} {%- endif %}'
       slf_sandbox_id: "{{ global_sandbox_id | default(student_id) | default(0) }}"
-      slf_sandbox_name: "{{ global_sandbox_name | default(sandbox_name) }}"
-      slf_pool_id: "{{ global_pool_id | default(None) }}"
+      slf_sandbox_name: '{{ global_sandbox_name | default(sandbox_name) }}'
+      slf_pool_id: '{{ global_pool_id | default(None) }}'

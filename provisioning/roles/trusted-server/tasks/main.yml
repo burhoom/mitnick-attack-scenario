@@ -1,0 +1,40 @@
+---
+- name: Adding aliases
+  loop: "{{ aliases | dict2items }}"
+  lineinfile:
+    path: /etc/hosts
+    line: "{{ item.value }} {{ item.key }}"
+
+- name: Install rsh-redone client (this host only ever acts as an rsh client)
+  apt:
+    name:
+      - rsh-redone-client
+      - tcpdump
+    update_cache: yes
+
+- name: Create the 'seed' user (matching account used on x-terminal)
+  user:
+    name: seed
+    shell: /bin/bash
+    create_home: yes
+    password: "!"
+
+- name: Drop a short reminder in seed's home directory
+  copy:
+    dest: /home/seed/README.txt
+    owner: seed
+    group: seed
+    mode: '0644'
+    content: |
+      This host is the "Trusted Server" from the lab sheet (10.9.0.6).
+      As the 'seed' user here, you can legitimately run:
+          rsh 10.9.0.5 date
+      once the .rhosts trust relationship is set up on x-terminal.
+
+      When the task tells you to simulate the SYN flood, note THIS
+      machine's MAC address first (run: ip link show, or: ip a),
+      then shut this host down from the sandbox topology view (or,
+      from inside, run: sudo poweroff) to take it off the network -
+      this stands in for the sustained SYN flood from the original
+      lab, exactly like the official lab's own simplification
+      (stopping the container instead of really flooding it).

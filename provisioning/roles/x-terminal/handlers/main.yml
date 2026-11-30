@@ -1,0 +1,5 @@
+---
+- name: Reload rsh-redone-server
+  ansible.builtin.systemd:
+    name: rsh-redone-server
+    state: reloaded

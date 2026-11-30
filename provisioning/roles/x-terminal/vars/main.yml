@@ -1,0 +1,5 @@
+aliases:
+  attacker: 10.9.0.10
+  x-terminal: 10.9.0.5
+  trusted-server: 10.9.0.6
+routings: []
