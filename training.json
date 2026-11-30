@@ -21,7 +21,7 @@
       "order": 0,
       "estimated_duration": 3,
       "minimal_possible_solve_time": null,
-      "content": "# General information: please read carefully\n\n* This training is worth **20 points**. Each level lists its own **max_score**.\n* Using a hint costs points (shown next to each hint, from **-0.5** to **-2** points). Hints are optional.\n* **Every flag in this training is unique to your own sandbox.** Two students who perform the exact same steps will get two different correct flags - do not copy a flag from anyone else, it will simply be wrong for you.\n* Read every task fully before you start typing commands - several levels only make sense once you have read the whole brief.\n* This game is for educational purposes only. Unauthorized use of the tools and techniques covered here against systems you do not own or do not have written permission to test is illegal.\n\n# Storyline\n\nIn 1994, Kevin Mitnick (allegedly) broke into Tsutomu Shimomura's computers using a TCP session-hijacking attack that abused a trust relationship between two of Shimomura's machines. You are a security student reproducing that attack, step by step, inside an isolated lab network with three machines:\n\n* **x-terminal** (`10.9.0.5`) - the victim. It trusts `trusted-server` for passwordless remote-shell (`rsh`) access.\n* **trusted-server** (`10.9.0.6`) - the host x-terminal trusts. You do not have credentials for it either - you will only ever interact with it as an observer/helper, never as the attacker's foothold.\n* **attacker** (`10.9.0.10`) - your machine. This is the only host you get direct login credentials for.\n\nYour goal: get x-terminal to run arbitrary commands for you, and leave yourself a permanent, passwordless way back in - without ever knowing a single password."
+      "content": "# General information: please read carefully\n\n* This training is worth **20 points**. Each level lists its own **max_score**.\n* Using a hint costs points (shown next to each hint, from **-1** to **-2** points). Hints are optional.\n* **Every dynamic flag in this training is unique to your own sandbox.** Two students who perform the exact same steps will get two different correct flags - do not copy a flag from anyone else, it will simply be wrong for you.\n* Read every task fully before you start typing commands - several levels only make sense once you have read the whole brief.\n* This game is for educational purposes only. Unauthorized use of the tools and techniques covered here against systems you do not own or do not have written permission to test is illegal.\n\n# Storyline\n\nIn 1994, Kevin Mitnick (allegedly) broke into Tsutomu Shimomura's computers using a TCP session-hijacking attack that abused a trust relationship between two of Shimomura's machines. You are a security student reproducing that attack, step by step, inside an isolated lab network with three machines:\n\n* **x-terminal** (`10.9.0.5`) - the victim. It trusts `trusted-server` for passwordless remote-shell (`rsh`) access.\n* **trusted-server** (`10.9.0.6`) - the host x-terminal trusts. You do not have credentials for it either - you will only ever interact with it as an observer/helper, never as the attacker's foothold.\n* **attacker** (`10.9.0.10`) - your machine. This is the only host you get direct login credentials for.\n\nYour goal: get x-terminal to run arbitrary commands for you, and leave yourself a permanent, passwordless way back in - without ever knowing a single password."
     },
     {
       "title": "Get Access",
@@ -48,13 +48,13 @@
         {
           "title": "Which tool?",
           "content": "Use `nmap` with a CIDR range, e.g. `nmap 10.9.0.0/24`, and add `-sS` (or run as root) for a full SYN scan.",
-          "hint_penalty": 0.5,
+          "hint_penalty": 1,
           "order": 0
         },
         {
           "title": "Which service name shows up?",
           "content": "Look for the service nmap reports as `shell` - that IS rsh/rshd.",
-          "hint_penalty": 0.5,
+          "hint_penalty": 1,
           "order": 1
         }
       ],
@@ -119,7 +119,7 @@
         {
           "title": "Which command shows permissions?",
           "content": "`ls -l .rhosts` - read the first column of the output.",
-          "hint_penalty": 0.5,
+          "hint_penalty": 1,
           "order": 0
         }
       ],
@@ -147,7 +147,7 @@
       "order": 5,
       "estimated_duration": 10,
       "minimal_possible_solve_time": null,
-      "answer": "",
+      "answer": null,
       "answer_variable_name": "trust_secret",
       "content": "From `trusted-server`, as `seed`, confirm the trust relationship you just created actually works:\n```\nrsh 10.9.0.5 date\n```\nIf it prints the current date/time with no password prompt, the trust relationship is live.\n\nNow use the exact same mechanism to read a file that was waiting for you in `seed`'s home directory on x-terminal all along:\n```\nrsh 10.9.0.5 cat .company_secret\n```\n\nThe flag is whatever that command prints.",
       "solution": "`rsh 10.9.0.5 cat .company_secret` prints this sandbox's unique secret string, generated for your sandbox only.",
@@ -167,7 +167,9 @@
       "reference_solution": [
         {
           "state_name": "trust_verified",
-          "prereq_state": ["rhosts_created"],
+          "prereq_state": [
+            "rhosts_created"
+          ],
           "cmd": "rsh 10.9.0.5 cat .company_secret",
           "cmd_type": "bash-command",
           "cmd_regex": "rsh 10\\.9\\.0\\.5 (date|cat \\.company_secret)",
@@ -184,10 +186,10 @@
       "order": 6,
       "estimated_duration": 10,
       "minimal_possible_solve_time": null,
-      "answer": "",
+      "answer": "RST",
       "answer_variable_name": null,
-      "content": "The real Mitnick attack starts by SYN-flooding `trusted-server` so it cannot respond and reset the forged connections you are about to build. We simulate the effect of that flood the same simplified way the original lab does: by taking the host off the network instead of actually flooding it for real.\n\n1. From `attacker`, first make sure `trusted-server`'s MAC address is in your ARP cache: `ping -c1 10.9.0.6`, then `arp -n` and note the MAC address shown for `10.9.0.6`.\n2. Pin it permanently so it survives the host going silent: `sudo arp -s 10.9.0.6 <mac-address>`.\n3. Now take `trusted-server` off the network: open a console on it and run `sudo poweroff` (or stop it from the sandbox topology view).\n\nThe flag is the MAC address you pinned in step 2, in the usual `aa:bb:cc:dd:ee:ff` format exactly as `arp -n` printed it.",
-      "solution": "The flag is whatever MAC address `arp -n` shows for `10.9.0.6` on your own sandbox - this is unique per sandbox because every VM gets its own virtual network interface, so there is nothing to share between students here.",
+      "content": "The real Mitnick attack starts by SYN-flooding `trusted-server` so it cannot respond and abort the forged connections you are about to build. We simulate the effect of that flood the same simplified way the original lab does: by taking the host off the network instead of actually flooding it for real.\n\n1. From `attacker`, first make sure `trusted-server`'s MAC address is in your ARP cache: `ping -c1 10.9.0.6`, then `arp -n` and note the MAC address shown for `10.9.0.6`.\n2. Pin it permanently so it survives the host going silent: `sudo arp -s 10.9.0.6 <mac-address>`.\n3. Now take `trusted-server` off the network: open a console on it and run `sudo poweroff` (or stop it from the sandbox topology view).\n\nThe flag is the 3-letter uppercase TCP flag that an active `trusted-server` would automatically send back to `x-terminal` upon receiving an unexpected `SYN-ACK`, which is why we had to silence it first.",
+      "solution": "If `trusted-server` remained online, it would reply to `x-terminal`'s unsolicited `SYN-ACK` with a TCP `RST` (Reset) packet, immediately terminating the forged handshake.",
       "solution_penalized": true,
       "hints": [
         {
@@ -197,20 +199,22 @@
           "order": 0
         },
         {
-          "title": "Why pin it with arp -s?",
-          "content": "Once trusted-server is powered off, nothing will answer future ARP requests for 10.9.0.6, so x-terminal (and you) need a static entry to keep addressing it.",
-          "hint_penalty": 1.5,
+          "title": "Which TCP flag aborts an unexpected connection?",
+          "content": "Think of the 3-letter abbreviation for the TCP Reset flag sent when a host receives a SYN-ACK for a connection it never opened.",
+          "hint_penalty": 2,
           "order": 1
         }
       ],
       "incorrect_answer_limit": 15,
       "attachments": [],
       "max_score": 3,
-      "variant_answers": true,
+      "variant_answers": false,
       "reference_solution": [
         {
           "state_name": "trusted_server_silenced",
-          "prereq_state": ["trust_verified"],
+          "prereq_state": [
+            "trust_verified"
+          ],
           "cmd": "arp -s 10.9.0.6",
           "cmd_type": "bash-command",
           "cmd_regex": "arp -s 10\\.9\\.0\\.6 .*",
@@ -227,7 +231,7 @@
       "order": 7,
       "estimated_duration": 40,
       "minimal_possible_solve_time": null,
-      "answer": "",
+      "answer": null,
       "answer_variable_name": "hijack_proof",
       "content": "`trusted-server` is now silent. x-terminal still trusts `10.9.0.6` (your pinned ARP entry means it still knows how to reach that address at the L2 level, it just won't get an answer back from the real machine anymore) - so if you can make x-terminal believe a packet came from `10.9.0.6`, it will treat it exactly like a legitimate command from trusted-server.\n\nComplete `hijack_skeleton.py` in `/home/trainee/mitnick/` on `attacker` (fill in every TODO). You need to:\n\n1. **Spoof the first connection.** Send a SYN with source IP `10.9.0.6`, source port `1023`, destined to `10.9.0.5:514`.\n2. **Sniff the reply.** x-terminal's SYN-ACK is sent back towards `10.9.0.6`, but on a shared LAN you can sniff it. Read its sequence number out of the captured packet (sequence number only - no blind guessing).\n3. **Complete the handshake and send the payload.** Spoof the ACK, then the data packet, using the rsh wire format:\n   `\"<stderr-port>\\x00seed\\x00seed\\x00<command>\\x00\"`\n   Use **your assigned stderr port, found in `/home/trainee/mitnick/your_port.txt` on `attacker`** (it is unique to your sandbox - do not reuse a port you saw in someone else's screen share). Use a command that proves code execution and leaves the proof somewhere you can retrieve later, for example:\n   `echo \"PWNED-FROM-ATTACKER\" > /tmp/hijack_proof.txt`\n4. **Complete the second connection.** x-terminal will try to open a second TCP connection to `10.9.0.6:<stderr-port>` to deliver stderr. Sniff for that SYN and spoof the matching SYN-ACK so the handshake (and the command) actually completes.\n5. **Plant the backdoor.** Repeat steps 1-4, but this time with the command:\n   `echo \"+ +\" > .rhosts`\n   This makes x-terminal trust **any host, any user** - including `attacker` directly, with no spoofing needed from now on.\n6. **Verify and retrieve the flag.** From `attacker`, run (this now works with no spoofing, no password):\n   `rsh 10.9.0.5 cat /tmp/hijack_proof.txt`\n\nThe flag is the exact unique string this sandbox's environment generated and wrote into that file by your very first hijacked command (not the literal text in the example above - your sandbox used a different, unpredictable value).",
       "solution": "A full solution looks like: spoof SYN (10.9.0.6:1023 -> 10.9.0.5:514) -> sniff SYN-ACK -> spoof ACK -> spoof data packet with the rsh payload -> sniff the stderr SYN to 10.9.0.6:<stealth_port> -> spoof the stderr SYN-ACK -> command executes on x-terminal. Repeating this with the `.rhosts` backdoor command, then simply running `rsh 10.9.0.5 <command>` from attacker with no further spoofing, proves the backdoor works and lets you read back the proof file.",
@@ -248,19 +252,19 @@
         {
           "title": "Nothing happens on x-terminal even though my SYN/ACK/data went out",
           "content": "Check your ACK and sequence numbers: ack must equal the peer's sequence number + 1, and your own data packet's seq must continue from where your spoofed SYN's seq left off (+1).",
-          "hint_penalty": 1.5,
+          "hint_penalty": 1,
           "order": 2
         },
         {
           "title": "The command on x-terminal never seems to actually run",
           "content": "rshd on x-terminal often waits for the stderr connection before it finishes dispatching the command - make sure you complete step 4 (spoofing the SYN-ACK for the second connection) for the command to take effect, not just steps 1-3.",
-          "hint_penalty": 2,
+          "hint_penalty": 1,
           "order": 3
         },
         {
           "title": "Backdoor doesn't seem to work",
           "content": "`echo \"+ +\" > .rhosts` OVERWRITES the existing .rhosts - make sure the echo, not an append, is what you spoof, and that the command runs as the `seed` user (so it writes to seed's own home, not root's).",
-          "hint_penalty": 1.5,
+          "hint_penalty": 1,
           "order": 4
         }
       ],
@@ -271,7 +275,9 @@
       "reference_solution": [
         {
           "state_name": "session_hijacked",
-          "prereq_state": ["trusted_server_silenced"],
+          "prereq_state": [
+            "trusted_server_silenced"
+          ],
           "cmd": "python3 hijack_skeleton.py",
           "cmd_type": "bash-command",
           "cmd_regex": "python3 .*hijack.*\\.py",
@@ -279,7 +285,9 @@
         },
         {
           "state_name": "backdoor_planted",
-          "prereq_state": ["session_hijacked"],
+          "prereq_state": [
+            "session_hijacked"
+          ],
           "cmd": "rsh 10.9.0.5 cat /tmp/hijack_proof.txt",
           "cmd_type": "bash-command",
           "cmd_regex": "rsh 10\\.9\\.0\\.5 cat .*hijack_proof.*",
@@ -296,7 +304,7 @@
       "order": 8,
       "estimated_duration": 10,
       "minimal_possible_solve_time": null,
-      "answer": "",
+      "answer": null,
       "answer_variable_name": "loot_credentials",
       "content": "With the `+ +` backdoor in place, you have a standing, passwordless, no-spoofing-required way back into x-terminal as `seed`, from `attacker`, any time you want:\n```\nrsh 10.9.0.5 <any command>\n```\nLook around. There is a file in `seed`'s home directory that was left for an administrative account - find it and read it.\n\nThe flag is the `backup-admin` account password it contains, exactly as written there.",
       "solution": "`rsh 10.9.0.5 cat manager_notes.txt` reveals a `backup-admin` account password, unique to this sandbox.",
@@ -305,7 +313,7 @@
         {
           "title": "Where to look",
           "content": "`rsh 10.9.0.5 ls -la` to list seed's home directory - one file name hints at who it's for.",
-          "hint_penalty": 0.5,
+          "hint_penalty": 1,
           "order": 0
         }
       ],
@@ -316,7 +324,9 @@
       "reference_solution": [
         {
           "state_name": "loot_found",
-          "prereq_state": ["backdoor_planted"],
+          "prereq_state": [
+            "backdoor_planted"
+          ],
           "cmd": "rsh 10.9.0.5 cat manager_notes.txt",
           "cmd_type": "bash-command",
           "cmd_regex": "rsh 10\\.9\\.0\\.5 cat manager_notes\\.txt",
@@ -342,7 +352,7 @@
         {
           "title": "Think about what SYN flooding exhausts",
           "content": "A classic SYN flood works by exhausting the backlog queue of half-open connections. The mitigation avoids keeping that queue at all for unacknowledged connections.",
-          "hint_penalty": 0.5,
+          "hint_penalty": 1,
           "order": 0
         }
       ],
@@ -356,6 +366,6 @@
       "commands_required": false
     }
   ],
-  "estimated_duration": 110,
-  "variant_sandboxes": false
+  "estimated_duration": 120,
+  "variant_sandboxes": true
 }
