@@ -1,4 +1,3 @@
-provider: OpenStack
 name: mitnick-attack-training
 
 # ---------------------------------------------------------------------------
@@ -10,21 +9,22 @@ name: mitnick-attack-training
 hosts:
   - name: attacker
     base_box:
-      image: seed-ubuntu-20.04      # SEED Labs Ubuntu 20.04 image - set to whatever
-                                     # name your image catalog uses for it
-      mgmt_user: seed
+      image:
+        seed # SEED Labs Ubuntu 20.04 image - set to whatever
+        # name your image catalog uses for it
+      mgmt_user: ubuntu
     flavor: m1.medium
 
   - name: x-terminal
     base_box:
-      image: seed-ubuntu-20.04
-      mgmt_user: seed
+      image: seed
+      mgmt_user: ubuntu
     flavor: m1.medium
 
   - name: trusted-server
     base_box:
-      image: seed-ubuntu-20.04
-      mgmt_user: seed
+      image: seed
+      mgmt_user: ubuntu
     flavor: m1.medium
 
 routers:
@@ -32,7 +32,7 @@ routers:
     base_box:
       image: debian-12-x86_64
       mgmt_user: debian
-    flavor: m1.medium
+    flavor: m1.small
 
 wan:
   name: internet-connection
@@ -55,11 +55,11 @@ net_mappings:
 
   - host: x-terminal
     network: mitnick-lan
-    ip: 10.9.0.5        # matches the lab sheet's "X-Terminal" address
+    ip: 10.9.0.5 # matches the lab sheet's "X-Terminal" address
 
   - host: trusted-server
     network: mitnick-lan
-    ip: 10.9.0.6         # matches the lab sheet's "Trusted Server" address
+    ip: 10.9.0.6 # matches the lab sheet's "Trusted Server" address
 
 router_mappings:
   - router: router
