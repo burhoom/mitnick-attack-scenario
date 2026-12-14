@@ -21,12 +21,20 @@
   hosts: x-terminal
   become: true
   roles:
+    - role: user-access
+      user_access_username: trainee
+      user_access_password: Password123
+      user_access_sudo: True
     - role: x-terminal
 
 - name: Configure trusted-server (the impersonated host)
   hosts: trusted-server
   become: true
   roles:
+    - role: user-access
+      user_access_username: trainee
+      user_access_password: Password123
+      user_access_sudo: True
     - role: trusted-server
 
 - name: setup hosts logging roles
