@@ -91,11 +91,11 @@
     content: |
       Mitnick Attack - working directory
       -----------------------------------
-      hijack_skeleton.py : fill in the TODOs to spoof the first rsh
-                            connection and to backdoor x-terminal.
+      hijack_skeleton.py : the attack is already written for you. Edit the
+                            ONE value STDERR_PORT at the top, then run it.
       Your assigned stealth port for the second (stderr) connection
-      is in your_port.txt in this directory - use exactly that port,
-      it is unique to your sandbox.
+      is in your_port.txt in this directory - put exactly that number in
+      STDERR_PORT, it is unique to your sandbox.
 
       Useful commands:
         sudo nmap -sS 10.9.0.0/24
