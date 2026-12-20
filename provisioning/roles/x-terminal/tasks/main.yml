@@ -57,6 +57,17 @@
     mode: '0600'
     content: "{{ trust_secret }}\n"
 
+- name: Plant the hijack-proof token (Level 6 flag)
+  # The student's first hijacked command copies this file into /tmp, then
+  # reads it back through the backdoor. Its contents ARE the Level 6 answer,
+  # bound in training.json via answer_variable_name: hijack_proof.
+  copy:
+    dest: /home/seed/.hijack_token
+    owner: seed
+    group: seed
+    mode: '0600'
+    content: "{{ hijack_proof }}\n"
+
 - name: Plant the loot file (readable once the backdoor is in place)
   copy:
     dest: /home/seed/manager_notes.txt

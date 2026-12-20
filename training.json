@@ -233,8 +233,8 @@
       "minimal_possible_solve_time": null,
       "answer": null,
       "answer_variable_name": "hijack_proof",
-      "content": "`trusted-server` is now silent. x-terminal still trusts `10.9.0.6` (your pinned ARP entry means it still knows how to reach that address at the L2 level, it just won't get an answer back from the real machine anymore) - so if you can make x-terminal believe a packet came from `10.9.0.6`, it will treat it exactly like a legitimate command from trusted-server.\n\nComplete `hijack_skeleton.py` in `/home/trainee/mitnick/` on `attacker` (fill in every TODO). You need to:\n\n1. **Spoof the first connection.** Send a SYN with source IP `10.9.0.6`, source port `1023`, destined to `10.9.0.5:514`.\n2. **Sniff the reply.** x-terminal's SYN-ACK is sent back towards `10.9.0.6`, but on a shared LAN you can sniff it. Read its sequence number out of the captured packet (sequence number only - no blind guessing).\n3. **Complete the handshake and send the payload.** Spoof the ACK, then the data packet, using the rsh wire format:\n   `\"<stderr-port>\\x00seed\\x00seed\\x00<command>\\x00\"`\n   Use **your assigned stderr port, found in `/home/trainee/mitnick/your_port.txt` on `attacker`** (it is unique to your sandbox - do not reuse a port you saw in someone else's screen share). Use a command that proves code execution and leaves the proof somewhere you can retrieve later, for example:\n   `echo \"PWNED-FROM-ATTACKER\" > /tmp/hijack_proof.txt`\n4. **Complete the second connection.** x-terminal will try to open a second TCP connection to `10.9.0.6:<stderr-port>` to deliver stderr. Sniff for that SYN and spoof the matching SYN-ACK so the handshake (and the command) actually completes.\n5. **Plant the backdoor.** Repeat steps 1-4, but this time with the command:\n   `echo \"+ +\" > .rhosts`\n   This makes x-terminal trust **any host, any user** - including `attacker` directly, with no spoofing needed from now on.\n6. **Verify and retrieve the flag.** From `attacker`, run (this now works with no spoofing, no password):\n   `rsh 10.9.0.5 cat /tmp/hijack_proof.txt`\n\nThe flag is the exact unique string this sandbox's environment generated and wrote into that file by your very first hijacked command (not the literal text in the example above - your sandbox used a different, unpredictable value).",
-      "solution": "A full solution looks like: spoof SYN (10.9.0.6:1023 -> 10.9.0.5:514) -> sniff SYN-ACK -> spoof ACK -> spoof data packet with the rsh payload -> sniff the stderr SYN to 10.9.0.6:<stealth_port> -> spoof the stderr SYN-ACK -> command executes on x-terminal. Repeating this with the `.rhosts` backdoor command, then simply running `rsh 10.9.0.5 <command>` from attacker with no further spoofing, proves the backdoor works and lets you read back the proof file.",
+      "content": "`trusted-server` is now silent. x-terminal still trusts `10.9.0.6` (your pinned ARP entry means it still knows how to reach that address at the L2 level, it just won't get an answer back from the real machine anymore) - so if you can make x-terminal believe a packet came from `10.9.0.6`, it will treat it exactly like a legitimate command from trusted-server.\n\nComplete `hijack_skeleton.py` in `/home/trainee/mitnick/` on `attacker` (fill in every TODO). You need to:\n\n1. **Spoof the first connection.** Send a SYN with source IP `10.9.0.6`, source port `1023`, destined to `10.9.0.5:514`.\n2. **Sniff the reply.** x-terminal's SYN-ACK is sent back towards `10.9.0.6`, but on a shared LAN you can sniff it. Read its sequence number out of the captured packet (sequence number only - no blind guessing).\n3. **Complete the handshake and send the payload.** Spoof the ACK, then the data packet, using the rsh wire format:\n   `\"<stderr-port>\\x00seed\\x00seed\\x00<command>\\x00\"`\n   Use **your assigned stderr port, found in `/home/trainee/mitnick/your_port.txt` on `attacker`** (it is unique to your sandbox - do not reuse a port you saw in someone else's screen share). A unique token was planted in `seed`'s home directory on x-terminal for your sandbox (`/home/seed/.hijack_token`). Make your hijacked command copy it somewhere you can read it back later:\n   `cat /home/seed/.hijack_token > /tmp/hijack_proof.txt`\n4. **Complete the second connection.** x-terminal will try to open a second TCP connection to `10.9.0.6:<stderr-port>` to deliver stderr. Sniff for that SYN and spoof the matching SYN-ACK so the handshake (and the command) actually completes.\n5. **Plant the backdoor.** Repeat steps 1-4, but this time with the command:\n   `echo \"+ +\" > .rhosts`\n   This makes x-terminal trust **any host, any user** - including `attacker` directly, with no spoofing needed from now on.\n6. **Verify and retrieve the flag.** From `attacker`, run (this now works with no spoofing, no password):\n   `rsh -l seed 10.9.0.5 cat /tmp/hijack_proof.txt`\n\nThe flag is the exact unique string this sandbox's environment generated and wrote into that file by your very first hijacked command (not the literal text in the example above - your sandbox used a different, unpredictable value).",
+      "solution": "A full solution looks like: spoof SYN (10.9.0.6:1023 -> 10.9.0.5:514) -> sniff SYN-ACK -> spoof ACK -> spoof data packet with the rsh payload -> sniff the stderr SYN to 10.9.0.6:<stealth_port> -> spoof the stderr SYN-ACK -> command executes on x-terminal. Repeating this with the `.rhosts` backdoor command, then simply running `rsh -l seed 10.9.0.5 <command>` from attacker with no further spoofing, proves the backdoor works and lets you read back the proof file.",
       "solution_penalized": true,
       "hints": [
         {
@@ -288,9 +288,9 @@
           "prereq_state": [
             "session_hijacked"
           ],
-          "cmd": "rsh 10.9.0.5 cat /tmp/hijack_proof.txt",
+          "cmd": "rsh -l seed 10.9.0.5 cat /tmp/hijack_proof.txt",
           "cmd_type": "bash-command",
-          "cmd_regex": "rsh 10\\.9\\.0\\.5 cat .*hijack_proof.*",
+          "cmd_regex": "rsh (-l seed )?10\\.9\\.0\\.5 cat .*hijack_proof.*",
           "optional": false
         }
       ],
@@ -306,13 +306,13 @@
       "minimal_possible_solve_time": null,
       "answer": null,
       "answer_variable_name": "loot_credentials",
-      "content": "With the `+ +` backdoor in place, you have a standing, passwordless, no-spoofing-required way back into x-terminal as `seed`, from `attacker`, any time you want:\n```\nrsh 10.9.0.5 <any command>\n```\nLook around. There is a file in `seed`'s home directory that was left for an administrative account - find it and read it.\n\nThe flag is the `backup-admin` account password it contains, exactly as written there.",
-      "solution": "`rsh 10.9.0.5 cat manager_notes.txt` reveals a `backup-admin` account password, unique to this sandbox.",
+      "content": "With the `+ +` backdoor in place, you have a standing, passwordless, no-spoofing-required way back into x-terminal as `seed`, from `attacker`, any time you want:\n```\nrsh -l seed 10.9.0.5 <any command>\n```\nLook around. There is a file in `seed`'s home directory that was left for an administrative account - find it and read it.\n\nThe flag is the `backup-admin` account password it contains, exactly as written there.",
+      "solution": "`rsh -l seed 10.9.0.5 cat manager_notes.txt` reveals a `backup-admin` account password, unique to this sandbox.",
       "solution_penalized": true,
       "hints": [
         {
           "title": "Where to look",
-          "content": "`rsh 10.9.0.5 ls -la` to list seed's home directory - one file name hints at who it's for.",
+          "content": "`rsh -l seed 10.9.0.5 ls -la` to list seed's home directory - one file name hints at who it's for.",
           "hint_penalty": 0.5,
           "order": 0
         }
@@ -327,9 +327,9 @@
           "prereq_state": [
             "backdoor_planted"
           ],
-          "cmd": "rsh 10.9.0.5 cat manager_notes.txt",
+          "cmd": "rsh -l seed 10.9.0.5 cat manager_notes.txt",
           "cmd_type": "bash-command",
-          "cmd_regex": "rsh 10\\.9\\.0\\.5 cat manager_notes\\.txt",
+          "cmd_regex": "rsh (-l seed )?10\\.9\\.0\\.5 cat manager_notes\\.txt",
           "optional": false
         }
       ],
