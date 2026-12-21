@@ -91,11 +91,12 @@
     content: |
       Mitnick Attack - working directory
       -----------------------------------
-      hijack_skeleton.py : the attack is already written for you. Edit the
-                            ONE value STDERR_PORT at the top, then run it.
-      Your assigned stealth port for the second (stderr) connection
-      is in your_port.txt in this directory - put exactly that number in
-      STDERR_PORT, it is unique to your sandbox.
+      hijack_skeleton.py : the attack is already written for you. Nothing to
+                            edit - just run it. It automatically reads your
+                            unique stealth port (for the second, stderr
+                            connection) from your_port.txt in this directory.
+      your_port.txt      : your sandbox's unique stealth port, read by the
+                            script. Do not reuse a port from someone else.
 
       Useful commands:
         sudo nmap -sS 10.9.0.0/24
